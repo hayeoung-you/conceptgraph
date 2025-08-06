@@ -844,7 +844,8 @@ def filter_gobs(
 
         # Skip masks that are too small
         mask_area = gobs['mask'][mask_idx].sum()
-        if mask_area < max(mask_area_threshold, 10):
+        # # if mask_area < max(mask_area_threshold, 10):
+        if mask_area < max(mask_area_threshold, 10) * 0.1:
             logging.debug(f"Skipped due to small mask area ({mask_area} pixels) - Class: {class_name}")
             continue
 
@@ -858,7 +859,7 @@ def filter_gobs(
             x1, y1, x2, y2 = gobs['xyxy'][mask_idx]
             bbox_area = (x2 - x1) * (y2 - y1)
             image_area = image.shape[0] * image.shape[1]
-            if max_bbox_area_ratio is not None and bbox_area > max_bbox_area_ratio * image_area:
+            if max_bbox_area_ratio is not None and bbox_area > max_bbox_area_ratio * image_area * 0.01:
                 logging.debug(f"Skipped due to large bounding box area ratio - Class: {class_name}, Area Ratio: {bbox_area/image_area:.4f}")
                 continue
 
@@ -1276,7 +1277,7 @@ def detections_to_obj_pcd_and_bbox(
         mask_colors = colors_tensor[i] if colors_tensor is not None else None
 
         valid_points_mask = mask_points[:, :, 2] > 0
-        if torch.sum(valid_points_mask) < min_points_threshold:
+        if torch.sum(valid_points_mask) < min_points_threshold * 0.1:
             continue
 
         valid_points = mask_points[valid_points_mask]

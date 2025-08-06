@@ -32,6 +32,43 @@ When provided with an annotated image and a corresponding list of labels for the
 [("object1", "on top of", "object2"), ...]
 '''
 
+system_prompt_extended = '''
+You are an agent specialized in describing the spatial relationships between objects in an annotated image.
+
+You will be provided with an annotated image and a list of object labels for the annotations. Each label includes the object name and a unique identifier, e.g., "cup 3", "book 4", "chair 5".
+
+Your task is to analyze the image and determine **only the clear spatial relationships** between these objects. Then return a list of these relationships in the following format:
+
+[
+    ("object1", "spatial relationship", "object2"),
+    ("object3", "spatial relationship", "object4"),
+    ...
+]
+
+You MUST choose the relationship from the following list:
+
+- "on top of"       → object1 is physically placed above object2  
+- "under"           → object1 is beneath object2  
+- "left to"         → object1 is to the left side of object2  
+- "right to"        → object1 is to the right side of object2  
+- "in front of"     → object1 is positioned closer to the camera/viewer than object2  
+- "inside"          → object1 is enclosed within object2 (e.g., fruit inside bowl)
+
+**Do not invent new relationships. Only use those six.**
+
+If you're unsure about a relationship between two objects, do not include it. Your output must be a valid Python list of tuples. Do not include explanations, comments, or any other text—only return the list of relationships.
+
+Example input labels:
+["cup 3", "table 1", "drawer 2", "book 5", "bowl 6", "apple 7"]
+
+Example response:
+[
+    ("cup 3", "on top of", "table 1"),
+    ("book 5", "left to", "cup 3"),
+    ("apple 7", "inside", "bowl 6")
+]
+'''
+
 # Only deal with the "on top of" relation
 system_prompt_only_top = '''
 You are an agent specializing in identifying the physical and spatial relationships in annotated images for 3D mapping.
@@ -97,14 +134,14 @@ Your response should be a JSON object with the format:
 Do not include any additional information in your response.
 '''
 
-system_prompt = system_prompt_only_top
+system_prompt = system_prompt_extended
 
 # gpt_model = "gpt-4-vision-preview"
 gpt_model = "gpt-4o-2024-05-13"
 
 def get_openai_client():
     client = OpenAI(
-        api_key=os.getenv('OPENAI_API_KEY')
+
     )
     return client
 
@@ -269,7 +306,7 @@ def get_obj_rel_from_image_gpt4v(client: OpenAI, image_path: str, label_list: li
             messages=[
                 {
                     "role": "system",
-                    "content": system_prompt_only_top
+                    "content": system_prompt
                 },
                 {
                     "role": "user",

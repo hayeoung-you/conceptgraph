@@ -203,6 +203,7 @@ def vis_result_fast_on_depth(
     detections: sv.Detections, 
     classes: list[str], 
     color: Color | ColorPalette = ColorPalette.default(), 
+    # color: Color | ColorPalette = ColorPalette.DEFAULT, 
     instance_random_color: bool = False,
     draw_bbox: bool = True,
 ) -> np.ndarray:
@@ -219,7 +220,7 @@ def vis_result_fast_on_depth(
     )
     mask_annotator = sv.MaskAnnotator(
         color = color,
-        opacity=0.2,
+        # opacity=0.2,
     )
 
     if hasattr(detections, 'confidence') and hasattr(detections, 'class_id'):
@@ -314,9 +315,10 @@ def old_filter_detections(
 class CustomBoxAnnotator(sv.BoxAnnotator):
     def __init__(
         self,
-        color: Union[Color, ColorPalette] = ColorPalette.DEFAULT,
+        # color: Union[Color, ColorPalette] = ColorPalette.DEFAULT,
+        color: Union[Color, ColorPalette] = ColorPalette.default(),
         thickness: int = 2,
-        text_color: Color = Color.BLACK,
+        text_color: Color = Color.black(),
         text_scale: float = 0.5,
         text_thickness: int = 1,
         text_padding: int = 10,
@@ -463,6 +465,7 @@ def vis_result_for_vlm(
     detections: sv.Detections, 
     labels: list[str], 
     color: Color | ColorPalette = ColorPalette.default(), 
+    # color: Color | ColorPalette = ColorPalette.DEFAULT, 
     draw_bbox: bool = True,
     thickness: int = 2,
     text_scale: float = 0.3,
@@ -497,7 +500,8 @@ def vis_result_fast(
     image: np.ndarray, 
     detections: sv.Detections, 
     classes: list[str], 
-    color: Color | ColorPalette = ColorPalette.default(), 
+    color: Color | ColorPalette = ColorPalette.default(),
+    # color: Color | ColorPalette = ColorPalette.DEFAULT, 
     instance_random_color: bool = False,
     draw_bbox: bool = True,
 ) -> np.ndarray:

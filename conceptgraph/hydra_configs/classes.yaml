@@ -1,7 +1,9 @@
 defaults:
   - base_paths
 
-classes_file: ${repo_root}/conceptgraph/scannet200_classes.txt
+# classes_file: ${repo_root}/conceptgraph/scannet200_classes.txt
+classes_file: ${repo_root}/conceptgraph/classes_hy.txt
 # classes_file: /home/kuwajerw/repos/new_conceptgraphs/concept-graphs/conceptgraph/scannet200_classes.txt
-bg_classes : ["wall", "floor", "ceiling"]
+# bg_classes : ["wall", "floor", "ceiling", "lamp"]
+bg_classes : []
 skip_bg: !!bool False

@@ -1,0 +1,71 @@
+defaults:
+  - base
+  - base_paths
+  - base_mapping
+  # - replica
+  # - record3d
+  - sam
+  - classes
+  - logging_level
+  - _self_
+
+# === 실험 설정 ===
+detections_exp_suffix: go1_det_stride29
+force_detection: true
+save_detections: true
+make_edges: true
+
+# === 매핑 실험 이름 및 저장 경로 ===
+scene_id: room0
+dataset_root: ${data_root}/Go1
+dataset_config: ${repo_root}/conceptgraph/dataset/dataconfigs/go1/go1.yaml
+render_camera_path: ${repo_root}/conceptgraph/dataset/dataconfigs/go1/go1_camera.json
+exp_suffix: go1_mapping_stride29
+exp_out_path: ${dataset_root}/${scene_id}/exps/${exp_suffix}
+
+stride: 10
+save_video: false
+save_objects_all_frames: false
+
+# === 시각화 ===
+debug_render: true
+vis_render: true
+
+# === 포인트클라우드 파라미터 ===
+downsample_voxel_size: 0.01
+obj_pcd_max_points: 5000
+
+# === 전처리 주기 ===
+denoise_interval: 5
+filter_interval: 5
+merge_interval: 5
+run_denoise_final_frame: true
+run_filter_final_frame: true
+run_merge_final_frame: true
+
+# === DBSCAN 파라미터 ===
+dbscan_remove_noise: true
+dbscan_eps: 0.1
+dbscan_min_points: 10
+
+# === 객체 선택 기준 ===
+obj_min_points: 0
+obj_min_detections: 1
+
+# === Rerun 저장 ===
+use_rerun: true
+save_rerun: true
+
+# === grounded-sam2 설정 ===
+sam2_model_config: "Grounded-SAM-2/sam2/configs/sam2.1/sam2.1_hiera_l.yaml"
+sam2_ckpt: "Grounded-SAM-2/checkpoints/sam2.1_hiera_large.pt"
+sam_model_config: "sam_vit_h_4b8939.pth"
+grounding_dino_config: "Grounded-SAM-2/grounding_dino/groundingdino/config/GroundingDINO_SwinT_OGC.py"
+grounding_dino_ckpt: "Grounded-SAM-2/gdino_checkpoints/groundingdino_swint_ogc.pth"
+box_threshold: 0.4
+text_threshold: 0.3
+
+
+
+hydra:
+  verbose: false

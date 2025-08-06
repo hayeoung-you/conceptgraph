@@ -1,5 +1,6 @@
 import logging
 import os
+import open3d as o3d
 
 from conceptgraph.utils.general_utils import find_existing_image_path
 from conceptgraph.utils.geometry import rotation_matrix_to_quaternion
@@ -68,8 +69,8 @@ def orr_log_camera(intrinsics, adjusted_pose, prev_adjusted_pose, img_width, img
     quaternion = rotation_matrix_to_quaternion(adjusted_pose[:3, :3])
     orr.log(
         "world/camera",
-        orr.Transform3D(translation=translation, rotation=quaternion, from_parent=False)
-    )
+        orr.Transform3D(translation=translation, mat3x3=adjusted_pose[:3, :3].tolist(), from_parent=False)
+    ) ## edit!
 
     # Log trajectory if not the first frame
     if frame_idx != 0:
@@ -213,12 +214,25 @@ def orr_log_objs_pcd_and_bbox(objects, obj_classes):
         
         new_logged_entities.add(inst_pcd_entity)
 
+
         # Assuming bbox is extracted as before
         bbox = obj['bbox']
-        centers = [bbox.center]
-        half_sizes = [bbox.extent /2 ]
+        # # centers = [bbox.center]
+        centers = bbox.get_center()
+        # # half_sizes = [bbox.extent /2 ]
+
+        if isinstance(bbox, o3d.geometry.AxisAlignedBoundingBox):
+            half_sizes = bbox.get_extent() / 2
+            bbox_quaternion = [0, 0, 0, 1]
+
+        elif hasattr(bbox, "extent"):
+            half_sizes = bbox.extent / 2
+            bbox_quaternion = [rotation_matrix_to_quaternion(bbox.R)]
+        else:
+            half_sizes = None
+
         # Convert rotation matrix to quaternion
-        bbox_quaternion = [rotation_matrix_to_quaternion(bbox.R)]
+        # # bbox_quaternion = [rotation_matrix_to_quaternion(bbox.R)]
 
         bbox_entity = base_entity_path + "/bbox" + f"/{obj_label}"
         orr.log(

@@ -1,9 +1,38 @@
+# camera_params:
+#   cx: 979.7905883789062
+#   cy: 553.7803955078125
+#   fx: 1366.19677734375
+#   fy: 1365.9189453125
+#   image_height: 1080
+#   image_width: 1920
+#   png_depth_scale: 1000.0
+# dataset_name: realsense
+
 camera_params:
-  cx: 979.7905883789062
-  cy: 553.7803955078125
-  fx: 1366.19677734375
-  fy: 1365.9189453125
-  image_height: 1080
-  image_width: 1920
-  png_depth_scale: 1000.0
+  cx: 522.727291
+  cy: 378.678338
+  fx: 244.349197
+  fy: 253.481653
+  image_height: 800
+  image_width: 928
+  # png_depth_scale: 1000.0
 dataset_name: realsense
+
+
+# # 왜곡 계수 (D)
+# self.camera_info.D = [0.074005, -0.014896, -0.008898, 0.002217]
+# # 내부 파라미터 행렬 (K)
+# self.camera_info.K = [244.349197, 1.139485, 522.727291,
+#                       0.0,        253.481653, 378.678338,
+#                       0.0,        0.0,        1.0]
+# # Rectification 행렬 (R)
+# self.camera_info.R = [1.0, 0.0, 0.0,
+#                       0.0, 1.0, 0.0,
+#                       0.0, 0.0, 1.0]
+# # Projection matrix (P)
+# self.camera_info.P = [244.349197, 1.139485, 522.727291, 0.0,
+#                       0.0,        253.481653, 378.678338, 0.0,
+#                       0.0,        0.0,        1.0,        0.0]
+                      
+# extrinsic:
+# 0.09652762 -0.06048834 -0.11205798 -1.57214084 -0.03833020 -1.49212448

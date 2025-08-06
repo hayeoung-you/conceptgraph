@@ -174,7 +174,8 @@ def main(cfg : DictConfig):
 
         ## Initialize the detection models
         detection_model = measure_time(YOLO)('yolov8l-world.pt')
-        sam_predictor = SAM('sam_l.pt') # SAM('mobile_sam.pt') # UltraLytics SAM
+        # sam_predictor = SAM('sam_l.pt')
+        sam_predictor = SAM('mobile_sam.pt') # UltraLytics SAM
         # sam_predictor = measure_time(get_sam_predictor)(cfg) # Normal SAM
         clip_model, _, clip_preprocess = open_clip.create_model_and_transforms(
             "ViT-H-14", "laion2b_s32b_b79k"
@@ -269,6 +270,7 @@ def main(cfg : DictConfig):
             
             # Make the edges
             labels, edges, edge_image, captions = make_vlm_edges_and_captions(image, curr_det, obj_classes, detection_class_labels, det_exp_vis_path, color_path, cfg.make_edges, openai_client)
+            # labels, edges, edge_image, captions = make_vlm_edges_and_captions(image, curr_det, obj_classes, detection_class_labels, det_exp_vis_path, color_path, False, None)            
 
             image_crops, image_feats, text_feats = compute_clip_features_batched(
                 image_rgb, curr_det, clip_model, clip_preprocess, clip_tokenizer, obj_classes.get_classes_arr(), cfg.device)
@@ -312,14 +314,28 @@ def main(cfg : DictConfig):
                 cv2.imwrite(str(vis_save_path).replace(".jpg", "_depth_only.jpg"), depth_image_rgb)
                 save_detection_results(det_exp_pkl_path / vis_save_path.stem, results)
         else:
+            try:
+                frame_id = int(color_path.stem.replace("frame", ""))
+            except ValueError:
+                raise ValueError(f"Invalid frame name: {color_path.stem}")
+            
             # Support current and old saving formats
             if os.path.exists(det_exp_pkl_path / color_path.stem):
                 raw_gobs = load_saved_detections(det_exp_pkl_path / color_path.stem)
-            elif os.path.exists(det_exp_pkl_path / f"{int(color_path.stem):06}"):
-                raw_gobs = load_saved_detections(det_exp_pkl_path / f"{int(color_path.stem):06}")
+            # elif os.path.exists(det_exp_pkl_path / f"{int(color_path.stem):06}"):
+            #     raw_gobs = load_saved_detections(det_exp_pkl_path / f"{int(color_path.stem):06}")
+            # else:
+            #     # if no detections, throw an error
+            #     raise FileNotFoundError(f"No detections found for frame {frame_idx}at paths \n{det_exp_pkl_path / color_path.stem} or \n{det_exp_pkl_path / f'{int(color_path.stem):06}'}.")
+            elif os.path.exists(det_exp_pkl_path / f"{frame_id:06}"):
+                raw_gobs = load_saved_detections(det_exp_pkl_path / f"{frame_id:06}")
             else:
-                # if no detections, throw an error
-                raise FileNotFoundError(f"No detections found for frame {frame_idx}at paths \n{det_exp_pkl_path / color_path.stem} or \n{det_exp_pkl_path / f'{int(color_path.stem):06}'}.")
+                raise FileNotFoundError(
+                    f"No detections found for frame {frame_id} at paths:\n"
+                    f"{det_exp_pkl_path / color_path.stem}\n"
+                    f"or {det_exp_pkl_path / f'{frame_id:06}'}"
+                )
+
 
         # get pose, this is the untrasformed pose.
         unt_pose = dataset.poses[frame_idx]

@@ -160,7 +160,10 @@ def compute_clip_features_batched(image, detections, clip_model, clip_preprocess
         class_id = detections.class_id[idx]
         text_tokens.append(classes[class_id])
         image_crops.append(cropped_image)
-    
+
+    if not preprocessed_images:
+        return [], [], []  # 이미지가 없으면 빈 결과 반환
+
     # Convert lists to batches
     preprocessed_images_batch = torch.cat(preprocessed_images, dim=0).to(device)
     text_tokens_batch = clip_tokenizer(text_tokens).to(device)

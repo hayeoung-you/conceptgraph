@@ -21,6 +21,8 @@ import torch
 import numpy as np
 import time
 
+import open3d as o3d
+
 class Timer:
     def __init__(self, heading = "", verbose = True):
         self.verbose = verbose
@@ -348,7 +350,8 @@ def filter_detections(
         
             # Calculate the total number of pixels as a threshold for small masks
         total_pixels = image.shape[0] * image.shape[1]
-        small_mask_size = total_pixels * min_mask_size_ratio
+        # # small_mask_size = total_pixels * min_mask_size_ratio
+        small_mask_size = total_pixels * min_mask_size_ratio * 0.05
 
         # check mask size and remove if too small
         mask_size = np.count_nonzero(current_det[3])
@@ -370,7 +373,8 @@ def filter_detections(
 
             # Calculate distance between centers
             dist = np.sqrt((curr_center[0] - other_center[0]) ** 2 + (curr_center[1] - other_center[1]) ** 2)
-            if dist < proximity_threshold:
+            # # if dist < proximity_threshold:
+            if dist < proximity_threshold * 0.05:
                 if (keep_larger and curr_area > other_area) or (not keep_larger and curr_area < other_area):
                     filtered_detections.remove(other)
                 else:
@@ -384,8 +388,16 @@ def filter_detections(
         if keep:
             filtered_detections.append(current_det)
 
-    # Unzip the filtered results
-    confidences, class_ids, xyxy, masks, indices = zip(*filtered_detections)
+    # # Unzip the filtered results
+    # confidences, class_ids, xyxy, masks, indices = zip(*filtered_detections)
+    try:
+        confidences, class_ids, xyxy, masks, indices = zip(*filtered_detections)
+    except ValueError:
+        confidences, class_ids, xyxy, masks, indices = [], [], [], [], []
+
+    xyxy = np.array(xyxy, dtype=np.float32).reshape(-1, 4)
+    masks = np.array(masks, dtype=np.bool_).reshape(-1, *masks[0].shape) if masks else np.empty((0, 1, 1), dtype=np.bool_)
+
     filtered_labels = [given_labels[i] for i in indices]
 
     # Create new detections object
@@ -411,6 +423,7 @@ def get_vlm_annotated_image_path(det_exp_vis_path, color_path, w_edges=False, su
     return str(vis_save_path)
 
 def make_vlm_edges_and_captions(image, curr_det, obj_classes, detection_class_labels, det_exp_vis_path, color_path, make_edges_flag, openai_client):
+    captions = []
     """
     Process detections by filtering, annotating, and extracting object relationships.
 
@@ -678,8 +691,17 @@ def save_obj_json(exp_suffix, exp_out_path, objects):
     json_obj_list = {}
     for curr_idx, curr_obj in enumerate(objects):
         obj_key = f"object_{curr_idx + 1}"
-        bbox_extent = [round(val, 2) for val in curr_obj['bbox'].extent]  # Round values to 2 decimal places
-        bbox_center = [round(val, 2) for val in curr_obj['bbox'].center]  # Assuming `center` is an iterable like a list or tuple
+        # # bbox_extent = [round(val, 2) for val in curr_obj['bbox'].extent]  # Round values to 2 decimal places
+        bbox_center = [round(val, 2) for val in curr_obj['bbox'].get_center()]  # Assuming `center` is an iterable like a list or tuple
+        
+        if isinstance(curr_obj['bbox'], o3d.geometry.AxisAlignedBoundingBox):
+            bbox_extent = [round(val, 2) for val in curr_obj['bbox'].get_extent()]  # Round values to 2 decimal places
+
+        elif hasattr(curr_obj['bbox'], "extent"):
+            bbox_extent = [round(val, 2) for val in curr_obj['bbox'].extent]
+        else:
+            half_sizes = None
+        
         bbox_volume = round(bbox_extent[0] * bbox_extent[1] * bbox_extent[2], 2)  # Calculate volume and round to 2 decimal places
         
         obj_dict = {
@@ -741,7 +763,7 @@ def save_edge_json(exp_suffix, exp_out_path, objects, edges):
     print(f"Saved edge JSON to {json_edge_out_path}")
 
 
-def save_pointcloud(exp_suffix, exp_out_path, cfg, objects, obj_classes, latest_pcd_filepath=None, create_symlink=True, edges = None):
+def save_pointcloud(exp_suffix, exp_out_path, cfg, objects, obj_classes, latest_pcd_filepath=None, create_symlink=True, edges = None, camera_poses=None):
     """
     Saves the point cloud data to a .pkl.gz file. Optionally, creates or updates a symlink to the latest saved file.
 
@@ -762,6 +784,13 @@ def save_pointcloud(exp_suffix, exp_out_path, cfg, objects, obj_classes, latest_
         'class_colors': obj_classes.get_class_color_dict_by_index(),
         'edges': edges.to_serializable() if edges is not None else None,
     }
+
+    # If camera trajectory exists, add it as a separate point cloud
+    if camera_poses is not None:
+        traj_points = [pose[:3, 3] for pose in camera_poses]
+        traj_points = np.array(traj_points)
+        results['camera_trajectory'] = traj_points
+
 
     # Define the save path for the point cloud
     pcd_save_path = Path(exp_out_path) / f"pcd_{exp_suffix}.pkl.gz"
@@ -828,10 +857,27 @@ def add_info_to_image(image, frame_idx, num_objects, color_path):
     position = (10, image.shape[0] - 10)
     cv2.putText(image, frame_info_text, position, font, font_scale, color, thickness, line_type)
         
-def save_video_from_frames(frames, exp_out_path, exp_suffix):
-    video_save_path = exp_out_path / (f"s_mapping_{exp_suffix}.mp4")
-    save_video_from_frames(frames, video_save_path, fps=10)
-    print(f"Save video to {video_save_path}")
+# def save_video_from_frames(frames, exp_out_path, exp_suffix):
+#     # video_save_path = exp_out_path / (f"s_mapping_{exp_suffix}.mp4")
+#     video_save_path = Path(exp_out_path) / f"s_mapping_{exp_suffix}.mp4"
+#     save_video_from_frames(frames, video_save_path, fps=10)
+#     print(f"Save video to {video_save_path}")
+
+def save_video_from_frames(frames, exp_out_path, exp_suffix, fps=10):
+    video_save_path = Path(exp_out_path) / f"s_mapping_{exp_suffix}.mp4"
+
+    if len(frames) == 0:
+        print("No frames to save.")
+        return
+
+    height, width, _ = frames[0].shape
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    out = cv2.VideoWriter(str(video_save_path), fourcc, fps, (width, height))
+
+    for frame in frames:
+        out.write(frame)
+
+    out.release()
         
 def vis_render_image(objects, obj_classes, obj_renderer, image_original_pil, adjusted_pose, frames, frame_idx, color_path, obj_min_detections, class_agnostic, debug_render, is_final_frame, exp_out_path, exp_suffix):
     filtered_objects = [

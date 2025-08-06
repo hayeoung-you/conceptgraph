@@ -88,7 +88,7 @@ def load_result(result_path):
         
     
         
-    return objects, bg_objects, class_colors
+    return objects, bg_objects, class_colors, results
 
 def main(args):
     result_path = args.result_path
@@ -106,8 +106,16 @@ def main(args):
             o3d.visualization.draw_geometries([global_pcd])
             exit()
         
-    objects, bg_objects, class_colors = load_result(result_path)
+    objects, bg_objects, class_colors, results = load_result(result_path)
     
+    # ✔️ trajectory 시각화용 LineSet 추가
+    if "camera_trajectory" in results:
+        traj_points = results["camera_trajectory"]  # (N, 3)
+        traj_pcd = o3d.geometry.LineSet()
+        traj_pcd.points = o3d.utility.Vector3dVector(traj_points)
+        traj_pcd.lines = o3d.utility.Vector2iVector([[i, i+1] for i in range(len(traj_points)-1)])
+        traj_pcd.paint_uniform_color([1, 0, 0])  # 빨간색 궤적
+
     if args.edge_file is not None:
         # Load edge files and create meshes for the scene graph
         scene_graph_geometries = []
@@ -196,6 +204,23 @@ def main(args):
     for geometry in pcds + bboxes:
         vis.add_geometry(geometry)
         
+    # ✔️ Add camera trajectory visualization
+    if "camera_trajectory" in results:
+        vis.add_geometry(traj_pcd)
+
+    main.show_trajectory = True
+    def toggle_trajectory(vis):
+        if "camera_trajectory" not in results:
+            print("No camera trajectory found.")
+            return
+        if main.show_trajectory:
+            vis.remove_geometry(traj_pcd, reset_bounding_box=False)
+        else:
+            vis.add_geometry(traj_pcd, reset_bounding_box=False)
+        main.show_trajectory = not main.show_trajectory
+
+    vis.register_key_callback(ord("T"), toggle_trajectory)
+
     main.show_bg_pcd = True
     def toggle_bg_pcd(vis):
         if bg_objects is None:
